@@ -23,11 +23,19 @@ import {
   DEFAULT_OPERATION_TEST,
   DELIVERY_INSPECTION_SECTIONS,
   INSPECTION_RATING_OPTIONS,
+  SPARE_PARTS_DECLINE_POLICY,
+  SPARE_PARTS_RESIDUE_NOTICE,
+  SPARE_PARTS_STATUS_OPTIONS,
   actTitle,
   emptyInspection,
+  emptySparePartsDelivery,
+  normalizeSparePartsDelivery,
+  validateSparePartsDelivery,
   type ActType,
   type EquipmentAct,
   type InspectionValues,
+  type SparePartsDelivery,
+  type SparePartsDispositionStatus,
 } from '../constants/equipmentActs';
 
 const PHOTO_BATCH_SIZE = 2;
@@ -66,6 +74,7 @@ type FormState = {
   receiver_cc: string;
   receiver_signature: string;
   inspection: InspectionValues;
+  spare_parts_delivery: SparePartsDelivery;
 };
 
 const emptyForm = (type: ActType): FormState => ({
@@ -97,6 +106,7 @@ const emptyForm = (type: ActType): FormState => ({
   receiver_cc: '',
   receiver_signature: '',
   inspection: emptyInspection(),
+  spare_parts_delivery: emptySparePartsDelivery(),
 });
 
 const mapActToForm = (act: EquipmentAct): FormState => ({
@@ -128,6 +138,7 @@ const mapActToForm = (act: EquipmentAct): FormState => ({
   receiver_cc: act.receiver_cc || '',
   receiver_signature: act.receiver_signature || '',
   inspection: mergeInspection(act.inspection),
+  spare_parts_delivery: normalizeSparePartsDelivery(act.spare_parts_delivery),
 });
 
 const mergeInspection = (saved?: InspectionValues): InspectionValues => {
@@ -237,11 +248,46 @@ export const ActFormPage: React.FC = () => {
     }));
   };
 
+  const setSparePartsField = <K extends keyof SparePartsDelivery>(
+    key: K,
+    value: SparePartsDelivery[K]
+  ) => {
+    setForm((prev) => ({
+      ...prev,
+      spare_parts_delivery: {
+        ...prev.spare_parts_delivery,
+        [key]: value,
+      },
+    }));
+  };
+
+  const setSparePartsStatus = (status: SparePartsDispositionStatus) => {
+    setForm((prev) => {
+      const next = {
+        ...prev.spare_parts_delivery,
+        disposition_status: status,
+      };
+      if (status === 'none') {
+        next.parts_checklist = '';
+        next.client_declines_policy = false;
+        next.final_disposition = '';
+      } else if (status === 'delivered_to_client') {
+        next.client_declines_policy = false;
+        next.final_disposition = '';
+      }
+      return { ...prev, spare_parts_delivery: next };
+    });
+  };
+
   const buildMetaFormData = (): FormData => {
     const raw = form.hourmeter.trim().replace(',', '.');
     const hourmeter = raw === '' ? null : Number(raw);
+    const spare_parts_delivery =
+      form.act_type === 'delivery'
+        ? form.spare_parts_delivery
+        : emptySparePartsDelivery();
     const fd = new FormData();
-    fd.append('actData', JSON.stringify({ ...form, hourmeter }));
+    fd.append('actData', JSON.stringify({ ...form, hourmeter, spare_parts_delivery }));
     return fd;
   };
 
@@ -298,6 +344,13 @@ export const ActFormPage: React.FC = () => {
     if (hourmeterRaw !== '' && (!Number.isFinite(Number(hourmeterRaw)) || Number(hourmeterRaw) < 0)) {
       setError('Horómetro debe ser un número');
       return;
+    }
+    if (form.act_type === 'delivery') {
+      const sparePartsError = validateSparePartsDelivery(form.spare_parts_delivery);
+      if (sparePartsError) {
+        setError(sparePartsError);
+        return;
+      }
     }
     setIsSaving(true);
     try {
@@ -496,6 +549,71 @@ export const ActFormPage: React.FC = () => {
               />
             </section>
           ))}
+
+        {form.act_type === 'delivery' && (
+          <section className={sectionClass}>
+            <h2 className={sectionTitle}>Repuestos dañados o removidos</h2>
+            <p className="mb-4 text-sm text-slate-600">
+              Especifique si se entregan repuestos dañados o removidos durante la operación de reparación.
+            </p>
+            <div className="space-y-4">
+              <Select
+                label="¿Se entregan repuestos dañados o removidos?"
+                required
+                value={form.spare_parts_delivery.disposition_status}
+                onChange={(e) =>
+                  setSparePartsStatus(e.target.value as SparePartsDispositionStatus)
+                }
+                options={SPARE_PARTS_STATUS_OPTIONS}
+              />
+
+              {(form.spare_parts_delivery.disposition_status === 'delivered_to_client' ||
+                form.spare_parts_delivery.disposition_status === 'left_by_client') && (
+                <RichTextArea
+                  label="Verificación / listado de repuestos"
+                  value={form.spare_parts_delivery.parts_checklist}
+                  onChange={(next) => setSparePartsField('parts_checklist', next)}
+                  minHeightClassName="min-h-[90px]"
+                  placeholder="Detalle los repuestos dañados, removidos o sobrantes verificados en la entrega"
+                />
+              )}
+
+              {form.spare_parts_delivery.disposition_status === 'left_by_client' && (
+                <>
+                  <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800">
+                    <input
+                      type="checkbox"
+                      className="mt-1 h-4 w-4 shrink-0 accent-brand-red"
+                      checked={form.spare_parts_delivery.client_declines_policy}
+                      onChange={(e) =>
+                        setSparePartsField('client_declines_policy', e.target.checked)
+                      }
+                    />
+                    <span>
+                      <span className="font-semibold text-slate-900">Política del cliente: </span>
+                      {SPARE_PARTS_DECLINE_POLICY}
+                    </span>
+                  </label>
+
+                  <RichTextArea
+                    label="Disposición final de repuestos"
+                    value={form.spare_parts_delivery.final_disposition}
+                    onChange={(next) => setSparePartsField('final_disposition', next)}
+                    minHeightClassName="min-h-[80px]"
+                    placeholder="Indique la disposición final de los repuestos no entregados al cliente"
+                  />
+
+                  <div
+                    role="status"
+                    className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+                  >
+                    {SPARE_PARTS_RESIDUE_NOTICE}
+                  </div>
+                </>
+              )}
+            </div>
+          </section>
+        )}
 
         <section className={sectionClass}>
           <h2 className={sectionTitle}>Imágenes y videos</h2>

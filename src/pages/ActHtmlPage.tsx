@@ -11,7 +11,11 @@ import {
   COMPANY_LOGO_URL,
   DELIVERY_INSPECTION_SECTIONS,
   INSPECTION_RATING_LABEL,
+  SPARE_PARTS_DECLINE_POLICY,
+  SPARE_PARTS_RESIDUE_NOTICE,
+  SPARE_PARTS_STATUS_LABEL,
   actTitle,
+  normalizeSparePartsDelivery,
 } from '../constants/equipmentActs';
 import { sanitizeFilename } from '../utils/filenameSanitizer';
 import { downloadActPdf } from '../utils/downloadActPdf';
@@ -89,6 +93,10 @@ export const ActHtmlPage: React.FC = () => {
       ? 'III. Estado del equipo y condiciones de entrada'
       : 'III. Estado del equipo y condiciones de salida';
   const isDelivery = act.act_type === 'delivery';
+  const spareParts = normalizeSparePartsDelivery(act.spare_parts_delivery);
+  const hasSpareParts =
+    spareParts.disposition_status === 'delivered_to_client' ||
+    spareParts.disposition_status === 'left_by_client';
 
   return (
     <div className="min-h-screen bg-slate-100">
@@ -209,6 +217,41 @@ export const ActHtmlPage: React.FC = () => {
               </div>
             </section>
           ))}
+
+        {isDelivery && (
+          <section className="mb-8 space-y-3">
+            <h2 className="font-display text-lg font-bold text-brand-red">Repuestos dañados o removidos</h2>
+            <div className="grid gap-1 border-b border-dotted border-slate-200 py-1.5 text-sm md:grid-cols-[240px_1fr]">
+              <span className="font-semibold text-slate-500">Entrega de repuestos</span>
+              <span className="text-slate-800">
+                {SPARE_PARTS_STATUS_LABEL[spareParts.disposition_status] || '—'}
+              </span>
+            </div>
+            {hasSpareParts && (
+              <div className="rounded-lg bg-slate-50 p-3 text-sm">
+                <span className="font-semibold text-slate-500">Verificación / listado: </span>
+                <RichTextContent className="inline" value={spareParts.parts_checklist} />
+              </div>
+            )}
+            {spareParts.disposition_status === 'left_by_client' && (
+              <>
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800">
+                  <span className="font-semibold text-slate-500">Política: </span>
+                  {spareParts.client_declines_policy
+                    ? SPARE_PARTS_DECLINE_POLICY
+                    : 'No aceptada'}
+                </div>
+                <div className="rounded-lg bg-slate-50 p-3 text-sm">
+                  <span className="font-semibold text-slate-500">Disposición final: </span>
+                  <RichTextContent className="inline" value={spareParts.final_disposition} />
+                </div>
+                <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+                  {SPARE_PARTS_RESIDUE_NOTICE}
+                </div>
+              </>
+            )}
+          </section>
+        )}
 
         <section className="mb-8 space-y-3">
           <h2 className="font-display text-lg font-bold text-brand-red">Imágenes y videos</h2>

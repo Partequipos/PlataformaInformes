@@ -36,9 +36,39 @@ type ActPayload = {
   receiver_cc?: string;
   receiver_signature?: string;
   inspection?: Record<string, Record<string, string>>;
+  spare_parts_delivery?: Record<string, unknown>;
 };
 
 const ACT_TYPES = new Set(['entry', 'exit', 'delivery']);
+const SPARE_PARTS_STATUSES = new Set(['none', 'delivered_to_client', 'left_by_client']);
+
+function normalizeSparePartsDelivery(
+  actType: string | undefined,
+  raw: unknown
+): Record<string, unknown> {
+  if (actType !== 'delivery') {
+    return {};
+  }
+  if (!raw || typeof raw !== 'object') {
+    return {
+      disposition_status: '',
+      parts_checklist: '',
+      client_declines_policy: false,
+      final_disposition: '',
+    };
+  }
+  const data = raw as Record<string, unknown>;
+  const status =
+    typeof data.disposition_status === 'string' && SPARE_PARTS_STATUSES.has(data.disposition_status)
+      ? data.disposition_status
+      : '';
+  return {
+    disposition_status: status,
+    parts_checklist: typeof data.parts_checklist === 'string' ? data.parts_checklist : '',
+    client_declines_policy: Boolean(data.client_declines_policy),
+    final_disposition: typeof data.final_disposition === 'string' ? data.final_disposition : '',
+  };
+}
 
 function parseHourmeter(value: unknown): { ok: true; value: number | null } | { ok: false } {
   if (value === undefined || value === null || value === '') {
@@ -224,10 +254,10 @@ export const createAct = async (req: AuthRequest, res: Response): Promise<void> 
         internal_code, manufacture_date, hourmeter, gps_serial, gps_install_date,
         motive, works, mechanical_state, lubrication, operation_test,
         deliverer_name, deliverer_cc, deliverer_signature,
-        receiver_name, receiver_cc, receiver_signature, inspection
+        receiver_name, receiver_cc, receiver_signature, inspection, spare_parts_delivery
       ) VALUES (
         $1,$2,$3,COALESCE($4::date, CURRENT_DATE),COALESCE($5,'draft'),$6,
-        $7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29::jsonb
+        $7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29::jsonb,$30::jsonb
       ) RETURNING id`,
       [
         req.user?.id,
@@ -259,6 +289,7 @@ export const createAct = async (req: AuthRequest, res: Response): Promise<void> 
         data.receiver_cc || null,
         data.receiver_signature || null,
         JSON.stringify(data.inspection || {}),
+        JSON.stringify(normalizeSparePartsDelivery(data.act_type, data.spare_parts_delivery)),
       ]
     );
 
@@ -428,7 +459,7 @@ export const updateAct = async (req: AuthRequest, res: Response): Promise<void> 
   try {
     if (denyIfViewer(req, res)) return;
     const actId = req.params.id;
-    const existing = await pool.query('SELECT id FROM equipment_acts WHERE id = $1', [actId]);
+    const existing = await pool.query('SELECT id, act_type FROM equipment_acts WHERE id = $1', [actId]);
     if (existing.rows.length === 0) {
       res.status(404).json({ success: false, error: 'Acta no encontrada' });
       return;
@@ -457,6 +488,14 @@ export const updateAct = async (req: AuthRequest, res: Response): Promise<void> 
     if (data.inspection !== undefined) {
       values.push(JSON.stringify(data.inspection));
       sets.push(`inspection = $${values.length}::jsonb`);
+    }
+
+    if (data.spare_parts_delivery !== undefined) {
+      const actTypeForSpare = data.act_type || existing.rows[0].act_type;
+      values.push(
+        JSON.stringify(normalizeSparePartsDelivery(actTypeForSpare, data.spare_parts_delivery))
+      );
+      sets.push(`spare_parts_delivery = $${values.length}::jsonb`);
     }
 
     if (sets.length > 0) {

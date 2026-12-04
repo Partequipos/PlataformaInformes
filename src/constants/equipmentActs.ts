@@ -27,6 +27,92 @@ export type InspectionRating = '' | 'bueno' | 'regular' | 'malo' | 'na';
 
 export type InspectionValues = Record<string, Record<string, string>>;
 
+/** Destino de repuestos dañados/removidos en actas de entrega. */
+export type SparePartsDispositionStatus =
+  | ''
+  | 'none'
+  | 'delivered_to_client'
+  | 'left_by_client';
+
+export type SparePartsDelivery = {
+  disposition_status: SparePartsDispositionStatus;
+  parts_checklist: string;
+  client_declines_policy: boolean;
+  final_disposition: string;
+};
+
+export const SPARE_PARTS_DECLINE_POLICY =
+  'El cliente decide no llevarse los repuestos dañados o sobrantes de la operación de reparación.';
+
+export const SPARE_PARTS_RESIDUE_NOTICE =
+  'Notificación: debe crear en la plataforma Despachos un nuevo ítem en Control de residuos para registrar la disposición final de estos repuestos.';
+
+export const SPARE_PARTS_STATUS_OPTIONS: Array<{
+  value: SparePartsDispositionStatus;
+  label: string;
+}> = [
+  { value: '', label: 'Seleccione' },
+  { value: 'none', label: 'No hay repuestos dañados o removidos' },
+  { value: 'delivered_to_client', label: 'Sí, se entregan al cliente' },
+  { value: 'left_by_client', label: 'No, el cliente no se los lleva' },
+];
+
+export const SPARE_PARTS_STATUS_LABEL: Record<string, string> = {
+  none: 'No hay repuestos dañados o removidos',
+  delivered_to_client: 'Sí, se entregan al cliente',
+  left_by_client: 'No, el cliente no se los lleva',
+};
+
+const SPARE_PARTS_STATUS_SET = new Set<string>(['none', 'delivered_to_client', 'left_by_client']);
+
+export const emptySparePartsDelivery = (): SparePartsDelivery => ({
+  disposition_status: '',
+  parts_checklist: '',
+  client_declines_policy: false,
+  final_disposition: '',
+});
+
+export const normalizeSparePartsDelivery = (raw?: unknown): SparePartsDelivery => {
+  const base = emptySparePartsDelivery();
+  if (!raw || typeof raw !== 'object') {
+    return base;
+  }
+  const data = raw as Record<string, unknown>;
+  const status =
+    typeof data.disposition_status === 'string' && SPARE_PARTS_STATUS_SET.has(data.disposition_status)
+      ? (data.disposition_status as SparePartsDispositionStatus)
+      : '';
+  return {
+    disposition_status: status,
+    parts_checklist: typeof data.parts_checklist === 'string' ? data.parts_checklist : '',
+    client_declines_policy: Boolean(data.client_declines_policy),
+    final_disposition: typeof data.final_disposition === 'string' ? data.final_disposition : '',
+  };
+};
+
+export const validateSparePartsDelivery = (
+  spareParts: SparePartsDelivery
+): string | null => {
+  if (!spareParts.disposition_status) {
+    return 'Indique si se entregan repuestos dañados o removidos';
+  }
+  if (spareParts.disposition_status === 'none') {
+    return null;
+  }
+  if (!spareParts.parts_checklist.trim()) {
+    return 'Liste o verifique los repuestos dañados o removidos';
+  }
+  if (spareParts.disposition_status === 'left_by_client') {
+    if (!spareParts.client_declines_policy) {
+      return 'Debe aceptar la política: el cliente decide no llevarse los repuestos';
+    }
+    if (!spareParts.final_disposition.trim()) {
+      return 'Indique la disposición final de los repuestos';
+    }
+  }
+  return null;
+};
+
 export const INSPECTION_RATING_OPTIONS: Array<{ value: InspectionRating; label: string }> = [
   { value: '', label: 'Seleccione' },
   { value: 'bueno', label: 'Bueno' },
@@ -233,6 +319,7 @@ export type EquipmentAct = {
   receiver_cc?: string;
   receiver_signature?: string;
   inspection?: InspectionValues;
+  spare_parts_delivery?: SparePartsDelivery;
   created_at?: string;
   updated_at?: string;
   photos?: EquipmentActMedia[];

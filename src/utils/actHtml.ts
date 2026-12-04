@@ -1,4 +1,13 @@
-import { COMPANY_LOGO_URL, DELIVERY_INSPECTION_SECTIONS, INSPECTION_RATING_LABEL, actTitle } from '../constants/equipmentActs';
+import {
+  COMPANY_LOGO_URL,
+  DELIVERY_INSPECTION_SECTIONS,
+  INSPECTION_RATING_LABEL,
+  SPARE_PARTS_DECLINE_POLICY,
+  SPARE_PARTS_RESIDUE_NOTICE,
+  SPARE_PARTS_STATUS_LABEL,
+  actTitle,
+  normalizeSparePartsDelivery,
+} from '../constants/equipmentActs';
 import type { EquipmentAct } from '../constants/equipmentActs';
 import { formatStoredText } from './richText';
 
@@ -114,6 +123,35 @@ export function buildActHtml(act: EquipmentAct): string {
       }).join('')
     : '';
 
+  const spareParts = normalizeSparePartsDelivery(act.spare_parts_delivery);
+  const sparePartsHtml = (() => {
+    if (!isDelivery) return '';
+    const statusLabel = SPARE_PARTS_STATUS_LABEL[spareParts.disposition_status] || '—';
+    const hasParts =
+      spareParts.disposition_status === 'delivered_to_client' ||
+      spareParts.disposition_status === 'left_by_client';
+    const checklist = spareParts.parts_checklist
+      ? formatStoredText(spareParts.parts_checklist)
+      : escapeHtml('—');
+    const disposition = spareParts.final_disposition
+      ? formatStoredText(spareParts.final_disposition)
+      : escapeHtml('—');
+    const leftByClient =
+      spareParts.disposition_status === 'left_by_client'
+        ? `${fieldRow(
+            'Política',
+            spareParts.client_declines_policy ? SPARE_PARTS_DECLINE_POLICY : 'No aceptada'
+          )}
+        <p class="label">Disposición final de repuestos</p>
+        <div class="block">${disposition}</div>
+        <div class="block" style="border-color:#f59e0b;background:#fffbeb;color:#78350f">${escapeHtml(SPARE_PARTS_RESIDUE_NOTICE)}</div>`
+        : '';
+    return `<h2>REPUESTOS DAÑADOS O REMOVIDOS</h2>
+      ${fieldRow('Entrega de repuestos', statusLabel)}
+      ${hasParts ? `<p class="label">Verificación / listado de repuestos</p><div class="block">${checklist}</div>` : ''}
+      ${leftByClient}`;
+  })();
+
   const motiveHtml = isDelivery
     ? ''
     : `<h2>${escapeHtml(motiveTitle)}</h2>
@@ -202,6 +240,7 @@ export function buildActHtml(act: EquipmentAct): string {
 
     ${motiveHtml}
     ${inspectionHtml}
+    ${sparePartsHtml}
 
     <h2>IMÁGENES Y VIDEOS</h2>
     <p class="label">Imágenes</p>

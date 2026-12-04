@@ -40,6 +40,12 @@ export type ActPdfInput = {
   receiver_cc?: string;
   receiver_signature?: string;
   inspection?: Record<string, Record<string, string>>;
+  spare_parts_delivery?: {
+    disposition_status?: string;
+    parts_checklist?: string;
+    client_declines_policy?: boolean;
+    final_disposition?: string;
+  };
   photos?: ActPhoto[];
 };
 
@@ -52,6 +58,18 @@ const RATING_LABEL: Record<string, string> = {
   malo: 'Malo',
   na: 'No Aplica',
 };
+
+const SPARE_PARTS_STATUS_LABEL: Record<string, string> = {
+  none: 'No hay repuestos dañados o removidos',
+  delivered_to_client: 'Sí, se entregan al cliente',
+  left_by_client: 'No, el cliente no se los lleva',
+};
+
+const SPARE_PARTS_DECLINE_POLICY =
+  'El cliente decide no llevarse los repuestos dañados o sobrantes de la operación de reparación.';
+
+const SPARE_PARTS_RESIDUE_NOTICE =
+  'Notificación: debe crear en la plataforma Despachos un nuevo ítem en Control de residuos para registrar la disposición final de estos repuestos.';
 
 const INSPECTION_SECTIONS: Array<{ id: string; title: string; items: Array<{ key: string; label: string }> }> = [
   {
@@ -242,9 +260,36 @@ function inspectionHtml(act: ActPdfInput): string {
   }).join('');
 }
 
+function sparePartsHtml(act: ActPdfInput): string {
+  const spare = act.spare_parts_delivery || {};
+  const status = spare.disposition_status || '';
+  const statusLabel = SPARE_PARTS_STATUS_LABEL[status] || '—';
+  const hasParts = status === 'delivered_to_client' || status === 'left_by_client';
+  const leftByClient = status === 'left_by_client';
+  return `
+    <div class="section">
+      <h2>Repuestos dañados o removidos</h2>
+      <p><strong>¿Se entregan repuestos dañados o removidos?:</strong> ${escapeHtml(statusLabel)}</p>
+      ${
+        hasParts
+          ? `<p><strong>Verificación / listado de repuestos:</strong> ${withBreaks(spare.parts_checklist)}</p>`
+          : ''
+      }
+      ${
+        leftByClient
+          ? `<p><strong>Política:</strong> ${escapeHtml(
+              spare.client_declines_policy ? SPARE_PARTS_DECLINE_POLICY : 'No aceptada'
+            )}</p>
+             <p><strong>Disposición final de repuestos:</strong> ${withBreaks(spare.final_disposition)}</p>
+             <p style="background:#fffbeb;border:1px solid #f59e0b;border-radius:6px;padding:8px 10px;color:#78350f">${escapeHtml(SPARE_PARTS_RESIDUE_NOTICE)}</p>`
+          : ''
+      }
+    </div>`;
+}
+
 function bodySections(act: ActPdfInput): string {
   if (act.act_type === 'delivery') {
-    return inspectionHtml(act);
+    return `${inspectionHtml(act)}${sparePartsHtml(act)}`;
   }
   const isEntry = act.act_type === 'entry';
   const motiveTitle = isEntry
@@ -420,6 +465,17 @@ function blankDeliveryHtml(logo: string): string {
       </div>`;
   }).join('');
 
+  const sparePartsBlank = `
+    <div class="section">
+      <h2>Repuestos dañados o removidos</h2>
+      <p>¿Se entregan repuestos dañados o removidos durante la operación de reparación?</p>
+      <p>☐ No hay repuestos dañados o removidos &nbsp;&nbsp; ☐ Sí, se entregan al cliente &nbsp;&nbsp; ☐ No, el cliente no se los lleva</p>
+      ${writeLine('Verificación / listado de repuestos')}
+      <p>☐ ${escapeHtml(SPARE_PARTS_DECLINE_POLICY)}</p>
+      ${writeLine('Disposición final de repuestos')}
+      <p style="background:#fffbeb;border:1px solid #f59e0b;border-radius:6px;padding:8px 10px;color:#78350f;margin-top:8px">${escapeHtml(SPARE_PARTS_RESIDUE_NOTICE)}</p>
+    </div>`;
+
   return `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -469,6 +525,7 @@ function blankDeliveryHtml(logo: string): string {
     ${identity}
   </div>
   ${sections}
+  ${sparePartsBlank}
   <div class="section">
     <h2>Constancia de firmas y conformidad</h2>
     <p>Las partes firman a conformidad el recibo y entrega del equipo en la fecha estipulada.</p>

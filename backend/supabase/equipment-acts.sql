@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS equipment_acts (
     receiver_cc VARCHAR(100),
     receiver_signature TEXT,
     inspection JSONB DEFAULT '{}'::jsonb,
+    spare_parts_delivery JSONB DEFAULT '{}'::jsonb,
 
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
