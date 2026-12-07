@@ -42,11 +42,14 @@ type ActPayload = {
 const ACT_TYPES = new Set(['entry', 'exit', 'delivery']);
 const SPARE_PARTS_STATUSES = new Set(['none', 'delivered_to_client', 'left_by_client']);
 
+function actSupportsSpareParts(actType: string | undefined): boolean {
+  return actType === 'delivery' || actType === 'exit';
+
 function normalizeSparePartsDelivery(
   actType: string | undefined,
   raw: unknown
 ): Record<string, unknown> {
-  if (actType !== 'delivery') {
+  if (!actSupportsSpareParts(actType)) {
     return {};
   }
   if (!raw || typeof raw !== 'object') {

@@ -5,6 +5,7 @@ import {
   SPARE_PARTS_DECLINE_POLICY,
   SPARE_PARTS_RESIDUE_NOTICE,
   SPARE_PARTS_STATUS_LABEL,
+  actSupportsSpareParts,
   actTitle,
   normalizeSparePartsDelivery,
 } from '../constants/equipmentActs';
@@ -125,7 +126,7 @@ export function buildActHtml(act: EquipmentAct): string {
 
   const spareParts = normalizeSparePartsDelivery(act.spare_parts_delivery);
   const sparePartsHtml = (() => {
-    if (!isDelivery) return '';
+    if (!actSupportsSpareParts(act.act_type)) return '';
     const statusLabel = SPARE_PARTS_STATUS_LABEL[spareParts.disposition_status] || '—';
     const hasParts =
       spareParts.disposition_status === 'delivered_to_client' ||

@@ -26,6 +26,7 @@ import {
   SPARE_PARTS_DECLINE_POLICY,
   SPARE_PARTS_RESIDUE_NOTICE,
   SPARE_PARTS_STATUS_OPTIONS,
+  actSupportsSpareParts,
   actTitle,
   emptyInspection,
   emptySparePartsDelivery,
@@ -282,10 +283,9 @@ export const ActFormPage: React.FC = () => {
   const buildMetaFormData = (): FormData => {
     const raw = form.hourmeter.trim().replace(',', '.');
     const hourmeter = raw === '' ? null : Number(raw);
-    const spare_parts_delivery =
-      form.act_type === 'delivery'
-        ? form.spare_parts_delivery
-        : emptySparePartsDelivery();
+    const spare_parts_delivery = actSupportsSpareParts(form.act_type)
+      ? form.spare_parts_delivery
+      : emptySparePartsDelivery();
     const fd = new FormData();
     fd.append('actData', JSON.stringify({ ...form, hourmeter, spare_parts_delivery }));
     return fd;
@@ -345,7 +345,7 @@ export const ActFormPage: React.FC = () => {
       setError('Horómetro debe ser un número');
       return;
     }
-    if (form.act_type === 'delivery') {
+    if (actSupportsSpareParts(form.act_type)) {
       const sparePartsError = validateSparePartsDelivery(form.spare_parts_delivery);
       if (sparePartsError) {
         setError(sparePartsError);
@@ -550,7 +550,7 @@ export const ActFormPage: React.FC = () => {
             </section>
           ))}
 
-        {form.act_type === 'delivery' && (
+        {actSupportsSpareParts(form.act_type) && (
           <section className={sectionClass}>
             <h2 className={sectionTitle}>Repuestos dañados o removidos</h2>
             <p className="mb-4 text-sm text-slate-600">
@@ -574,7 +574,7 @@ export const ActFormPage: React.FC = () => {
                   value={form.spare_parts_delivery.parts_checklist}
                   onChange={(next) => setSparePartsField('parts_checklist', next)}
                   minHeightClassName="min-h-[90px]"
-                  placeholder="Detalle los repuestos dañados, removidos o sobrantes verificados en la entrega"
+                  placeholder="Detalle los repuestos dañados, removidos o sobrantes verificados"
                 />
               )}
 

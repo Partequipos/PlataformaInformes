@@ -27,7 +27,7 @@ export type InspectionRating = '' | 'bueno' | 'regular' | 'malo' | 'na';
 
 export type InspectionValues = Record<string, Record<string, string>>;
 
-/** Destino de repuestos dañados/removidos en actas de entrega. */
+/** Destino de repuestos dañados/removidos en actas de entrega y salida. */
 export type SparePartsDispositionStatus =
   | ''
   | 'none'
@@ -40,6 +40,9 @@ export type SparePartsDelivery = {
   client_declines_policy: boolean;
   final_disposition: string;
 };
+
+export const actSupportsSpareParts = (actType?: string): boolean =>
+  actType === 'delivery' || actType === 'exit';
 
 export const SPARE_PARTS_DECLINE_POLICY =
   'El cliente decide no llevarse los repuestos dañados o sobrantes de la operación de reparación.';

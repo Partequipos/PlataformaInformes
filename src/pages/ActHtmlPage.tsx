@@ -14,6 +14,7 @@ import {
   SPARE_PARTS_DECLINE_POLICY,
   SPARE_PARTS_RESIDUE_NOTICE,
   SPARE_PARTS_STATUS_LABEL,
+  actSupportsSpareParts,
   actTitle,
   normalizeSparePartsDelivery,
 } from '../constants/equipmentActs';
@@ -93,6 +94,7 @@ export const ActHtmlPage: React.FC = () => {
       ? 'III. Estado del equipo y condiciones de entrada'
       : 'III. Estado del equipo y condiciones de salida';
   const isDelivery = act.act_type === 'delivery';
+  const showSpareParts = actSupportsSpareParts(act.act_type);
   const spareParts = normalizeSparePartsDelivery(act.spare_parts_delivery);
   const hasSpareParts =
     spareParts.disposition_status === 'delivered_to_client' ||
@@ -218,7 +220,7 @@ export const ActHtmlPage: React.FC = () => {
             </section>
           ))}
 
-        {isDelivery && (
+        {showSpareParts && (
           <section className="mb-8 space-y-3">
             <h2 className="font-display text-lg font-bold text-brand-red">Repuestos dañados o removidos</h2>
             <div className="grid gap-1 border-b border-dotted border-slate-200 py-1.5 text-sm md:grid-cols-[240px_1fr]">

@@ -301,7 +301,7 @@ function bodySections(act: ActPdfInput): string {
   const phrase = isEntry
     ? 'se recibe en taller bajo las siguientes condiciones'
     : 'se entrega al operador bajo las siguientes condiciones';
-  return `
+  const coreSections = `
     <div class="section">
       <h2>${escapeHtml(motiveTitle)}</h2>
       <p><strong>${isEntry ? 'Motivo de ingreso' : 'Motivo de salida'}:</strong> ${withBreaks(act.motive)}</p>
@@ -314,6 +314,7 @@ function bodySections(act: ActPdfInput): string {
       <p><strong>2. Lubricación:</strong> ${withBreaks(act.lubrication)}</p>
       <p><strong>3. Prueba de operación:</strong> ${withBreaks(act.operation_test)}</p>
     </div>`;
+  return act.act_type === 'exit' ? `${coreSections}${sparePartsHtml(act)}` : coreSections;
 }
 
 function signatureBlock(title: string, name?: string, cc?: string, signature?: string): string {
