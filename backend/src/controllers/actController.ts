@@ -44,6 +44,7 @@ const SPARE_PARTS_STATUSES = new Set(['none', 'delivered_to_client', 'left_by_cl
 
 function actSupportsSpareParts(actType: string | undefined): boolean {
   return actType === 'delivery' || actType === 'exit';
+}
 
 function normalizeSparePartsDelivery(
   actType: string | undefined,
