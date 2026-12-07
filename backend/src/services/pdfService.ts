@@ -311,6 +311,9 @@ export class PDFService {
           .photos-container { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
           .photo-item { max-width: 200px; max-height: 200px; margin: 0; border: 1px solid #ddd; border-radius: 4px; overflow: hidden; }
           ul, ol { margin: 6px 0 6px 20px; }
+          table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12px; }
+          th, td { border: 1px solid #cbd5e1; padding: 4px 6px; vertical-align: top; }
+          th { background: #f8fafc; font-weight: 700; }
           .footer { margin-top: 40px; text-align: center; font-size: 12px; color: #666; border-top: 1px solid #ddd; padding-top: 20px; }
         </style>
       </head>
@@ -437,6 +440,9 @@ export class PDFService {
           .photos-container { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
           .photo-item { max-width: 200px; max-height: 150px; margin: 0; border: 1px solid #ddd; border-radius: 4px; overflow: hidden; }
           ul, ol { margin: 6px 0 6px 20px; }
+          table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12px; }
+          th, td { border: 1px solid #cbd5e1; padding: 4px 6px; vertical-align: top; }
+          th { background: #f8fafc; font-weight: 700; }
           .footer { margin-top: 40px; text-align: center; font-size: 12px; color: #666; border-top: 1px solid #ddd; padding-top: 20px; }
         </style>
       </head>

@@ -73,4 +73,36 @@
   .brand-accent-bar {
     @apply h-1 w-full bg-brand-red;
   }
+
+  .rich-text-editor ul,
+  .rich-text-content ul {
+    @apply list-disc pl-5 my-1;
+  }
+
+  .rich-text-editor ol,
+  .rich-text-content ol {
+    @apply list-decimal pl-5 my-1;
+  }
+
+  .rich-text-editor li,
+  .rich-text-content li {
+    @apply my-0.5;
+  }
+
+  .rich-text-editor table,
+  .rich-text-content table {
+    @apply my-2 w-full border-collapse text-left text-sm;
+  }
+
+  .rich-text-editor th,
+  .rich-text-editor td,
+  .rich-text-content th,
+  .rich-text-content td {
+    @apply border border-slate-300 px-2 py-1 align-top;
+  }
+
+  .rich-text-editor th,
+  .rich-text-content th {
+    @apply bg-slate-50 font-semibold;
+  }
 }

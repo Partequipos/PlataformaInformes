@@ -231,6 +231,9 @@ export const buildMediaReportHtml = (
     .block { border: 1px solid #e2e2e1; border-radius: 10px; padding: 16px; margin-top: 16px; }
     .text { white-space: normal; }
     .text ul, .text ol { margin: 0.4em 0 0.4em 1.2em; }
+    .text table { width: 100%; border-collapse: collapse; margin: 0.5em 0; font-size: 0.9em; }
+    .text th, .text td { border: 1px solid #cbd5e1; padding: 4px 6px; vertical-align: top; }
+    .text th { background: #f8fafc; font-weight: 700; }
     .muted { color: #50504f; }
     .media-label { font-weight: 600; margin: 12px 0 8px; }
     .photo-grid, .video-grid { display: grid; gap: 12px; }

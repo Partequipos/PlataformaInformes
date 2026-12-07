@@ -196,6 +196,10 @@ export function buildActHtml(act: EquipmentAct): string {
   .label { color:var(--muted); font-weight:600; }
   .value { white-space: pre-wrap; }
   .block { background:#f8fafc; border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin:10px 0; white-space:pre-wrap; line-height:1.45; }
+  .block ul, .block ol { margin:0.4em 0 0.4em 1.2em; white-space:normal; }
+  .block table { width:100%; border-collapse:collapse; margin:0.5em 0; font-size:0.9em; white-space:normal; }
+  .block th, .block td { border:1px solid var(--line); padding:4px 6px; vertical-align:top; }
+  .block th { background:#f1f5f9; font-weight:700; }
   .intro { color:var(--muted); margin: 8px 0 14px; }
   .photo-grid, .video-grid { display:grid; grid-template-columns: repeat(auto-fill,minmax(160px,1fr)); gap:12px; }
   .media-card { border:1px solid var(--line); border-radius:8px; background:#fff; padding:6px; cursor:pointer; text-align:left; }

@@ -358,6 +358,9 @@ async function buildActHtml(act: ActPdfInput): Promise<string> {
   .signature { max-width: 100%; max-height: 80px; display: block; margin-top: 8px; }
   .sig-line { height: 60px; border-bottom: 1px solid #94a3b8; margin-top: 16px; }
   ul, ol { margin: 6px 0 6px 20px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12px; }
+  th, td { border: 1px solid #cbd5e1; padding: 4px 6px; vertical-align: top; }
+  th { background: #f8fafc; font-weight: 700; }
   .footer { margin-top: 32px; text-align: center; font-size: 12px; color: #666; border-top: 1px solid #ddd; padding-top: 16px; }
 </style>
 </head>

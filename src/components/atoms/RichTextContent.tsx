@@ -19,7 +19,7 @@ export const RichTextContent: React.FC<RichTextContentProps> = ({
 
   return (
     <div
-      className={cn('rich-text-content [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5', className)}
+      className={cn('rich-text-content', className)}
       dangerouslySetInnerHTML={{ __html: formatStoredText(value) }}
     />
   );

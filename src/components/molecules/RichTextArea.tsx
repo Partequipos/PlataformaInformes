@@ -1,7 +1,12 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { Bold, Italic, List, RemoveFormatting, Underline } from 'lucide-react';
 import { cn } from '../../utils/cn';
-import { normalizeRichText, sanitizeRichText } from '../../utils/richText';
+import {
+  isRichTextEmpty,
+  normalizeRichText,
+  plainTextToRichHtml,
+  sanitizeRichText,
+} from '../../utils/richText';
 
 type RichTextAreaProps = {
   label?: string;
@@ -18,11 +23,28 @@ type RichTextAreaProps = {
 const toEditorHtml = (value: string): string => {
   if (!value) return '';
   if (/<\/?[a-z][\s\S]*>/i.test(value)) return sanitizeRichText(value);
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/\n/g, '<br>');
+  return plainTextToRichHtml(value);
+};
+
+const insertHtmlAtSelection = (html: string): void => {
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0) {
+    document.execCommand('insertHTML', false, html);
+    return;
+  }
+  const range = selection.getRangeAt(0);
+  range.deleteContents();
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  const fragment = template.content;
+  const lastNode = fragment.lastChild;
+  range.insertNode(fragment);
+  if (lastNode) {
+    range.setStartAfter(lastNode);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
 };
 
 export const RichTextArea: React.FC<RichTextAreaProps> = ({
@@ -75,13 +97,26 @@ export const RichTextArea: React.FC<RichTextAreaProps> = ({
     document.execCommand('removeFormat', false);
     document.execCommand('unlink', false);
     const plain = (editor.innerText || '').replace(/\u00a0/g, ' ').trim();
-    editor.innerHTML = plain
-      ? plain
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/\n/g, '<br>')
-      : '';
+    editor.innerHTML = plain ? plainTextToRichHtml(plain) : '';
+    emitChange();
+  };
+
+  const handlePaste = (event: React.ClipboardEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.focus();
+
+    const html = event.clipboardData.getData('text/html');
+    const text = event.clipboardData.getData('text/plain');
+    const sanitizedHtml = html.trim() ? sanitizeRichText(html) : '';
+    const payload =
+      sanitizedHtml && !isRichTextEmpty(sanitizedHtml)
+        ? sanitizedHtml
+        : plainTextToRichHtml(text || '');
+
+    if (!payload || isRichTextEmpty(payload)) return;
+    insertHtmlAtSelection(payload);
     emitChange();
   };
 
@@ -163,11 +198,12 @@ export const RichTextArea: React.FC<RichTextAreaProps> = ({
           suppressContentEditableWarning
           data-placeholder={placeholder || ''}
           className={cn(
-            'rich-text-editor w-full px-3 py-2 text-sm text-slate-800 outline-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5',
+            'rich-text-editor w-full overflow-x-auto px-3 py-2 text-sm text-slate-800 outline-none',
             minHeightClassName
           )}
           onInput={emitChange}
           onBlur={emitChange}
+          onPaste={handlePaste}
         />
       </div>
       {error ? <p className="form-error">{error}</p> : null}
