@@ -294,6 +294,11 @@ export const getReports = async (req: Request, res: Response) => {
       filterClauses.push('LOWER(r.serial_number) LIKE $' + (params.length + 1));
       params.push(`%${String(req.query.serialNumber).toLowerCase()}%`);
     }
+    if (req.query.ott) {
+      const ott = Array.isArray(req.query.ott) ? req.query.ott[0] : req.query.ott;
+      filterClauses.push('LOWER(COALESCE(r.ott, \'\')) LIKE $' + (params.length + 1));
+      params.push(`%${String(ott).toLowerCase()}%`);
+    }
     if (req.query.general_status) {
       filterClauses.push('r.general_status = $' + (params.length + 1));
       params.push(req.query.general_status);

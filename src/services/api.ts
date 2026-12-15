@@ -165,6 +165,7 @@ class ApiService {
     if (filters?.page) params.append('page', filters.page.toString());
     if (filters?.limit) params.append('limit', filters.limit.toString());
     if (filters?.serialNumber) params.append('serialNumber', filters.serialNumber);
+    if (filters?.ott) params.append('ott', filters.ott);
     if (filters?.general_status) params.append('general_status', filters.general_status);
 
     const response = await fetch(`${API_BASE_URL}/reports?${params}`, {

@@ -139,6 +139,7 @@ export interface ReportFilters {
   clientName?: string;
   userFullName?: string;
   serialNumber?: string;
+  ott?: string;
   page?: number;
   limit?: number;
   general_status?: 'PENDING' | 'CLOSED';

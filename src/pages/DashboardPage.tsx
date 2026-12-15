@@ -27,6 +27,7 @@ export const DashboardPage: React.FC = () => {
   const [clientNameInput, setClientNameInput] = useState('');
   const [pendingClientName, setPendingClientName] = useState('');
   const [serialNumberInput, setSerialNumberInput] = useState('');
+  const [ottInput, setOttInput] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const { data: reportsData, isLoading, error } = useReports({ ...filters, page: currentPage, limit: pageSize });
@@ -62,8 +63,10 @@ export const DashboardPage: React.FC = () => {
       ...prev,
       clientName: pendingClientName || undefined,
       serialNumber: serialNumberInput || undefined,
+      ott: ottInput.trim() || undefined,
     }));
     setClientNameInput(pendingClientName);
+    setCurrentPage(1);
   };
 
   const handleUserFilterChange = (userId: string) => {
@@ -77,7 +80,9 @@ export const DashboardPage: React.FC = () => {
     setClientNameInput('');
     setPendingClientName('');
     setSerialNumberInput('');
+    setOttInput('');
     setSelectedUserId('');
+    setStatusGeneral('');
     setCurrentPage(1);
   };
 
@@ -216,60 +221,92 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           {showFilters && (
-            <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6 p-4 bg-slate-50 rounded-lg">
-              <Input
-                placeholder="Search client name..."
-                value={pendingClientName}
-                onChange={(e) => setPendingClientName(e.target.value)}
-              />
-              <Input
-                placeholder="Buscar por serie..."
-                value={serialNumberInput}
-                onChange={e => setSerialNumberInput(e.target.value)}
-              />
-              <Button variant="outline" size="sm" onClick={handleSearch} className="ml-2">Buscar</Button>
-              <Select
-                options={machineTypes}
-                value={filters.machineType || ''}
-                onChange={(e) => handleFilterChange('machineType', e.target.value)}
-                placeholder="Select machine type"
-              />
-              <Select
-                options={[
-                  { value: '', label: 'All Statuses' },
-                  { value: 'PENDING', label: 'Pending' },
-                  { value: 'CLOSED', label: 'Closed' },
-                ]}
-                value={statusGeneral}
-                onChange={e => {
-                  setStatusGeneral(e.target.value);
-                  setFilters(prev => ({ ...prev, general_status: e.target.value as 'PENDING' | 'CLOSED' | undefined }));
-                }}
-                placeholder="Filter by status"
-              />
-              <Select
-                options={[{ value: '', label: 'All users' }, ...users.map(u => ({ value: u.id, label: u.full_name }))]}
-                value={selectedUserId}
-                onChange={e => handleUserFilterChange(e.target.value)}
-                placeholder="Filter by user"
-              />
-              <Select
-                options={[
-                  { value: '10', label: '10 per page' },
-                  { value: '20', label: '20 per page' },
-                  { value: '50', label: '50 per page' },
-                  { value: '100', label: '100 per page' }
-                ]}
-                value={pageSize.toString()}
-                onChange={(e) => {
-                  setPageSize(parseInt(e.target.value));
-                  setCurrentPage(1);
-                }}
-                placeholder="Page size"
-              />
-              <div className="md:col-span-5 flex justify-end">
+            <div className="mb-6 space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                <Input
+                  label="Cliente"
+                  placeholder="Search client name..."
+                  value={pendingClientName}
+                  onChange={(e) => setPendingClientName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleSearch();
+                  }}
+                />
+                <Input
+                  label="Serie"
+                  placeholder="Buscar por serie..."
+                  value={serialNumberInput}
+                  onChange={(e) => setSerialNumberInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleSearch();
+                  }}
+                />
+                <Input
+                  label="OTT"
+                  placeholder="Buscar por OTT..."
+                  value={ottInput}
+                  onChange={(e) => setOttInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleSearch();
+                  }}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+                <Select
+                  options={machineTypes}
+                  value={filters.machineType || ''}
+                  onChange={(e) => handleFilterChange('machineType', e.target.value)}
+                  placeholder="Select machine type"
+                />
+                <Select
+                  options={[
+                    { value: '', label: 'All Statuses' },
+                    { value: 'PENDING', label: 'Pending' },
+                    { value: 'CLOSED', label: 'Closed' },
+                  ]}
+                  value={statusGeneral}
+                  onChange={(e) => {
+                    setStatusGeneral(e.target.value);
+                    setFilters((prev) => ({
+                      ...prev,
+                      general_status: e.target.value as 'PENDING' | 'CLOSED' | undefined,
+                    }));
+                  }}
+                  placeholder="Filter by status"
+                />
+                <Select
+                  options={[
+                    { value: '', label: 'All users' },
+                    ...users.map((u) => ({ value: u.id, label: u.full_name })),
+                  ]}
+                  value={selectedUserId}
+                  onChange={(e) => handleUserFilterChange(e.target.value)}
+                  placeholder="Filter by user"
+                />
+                <Select
+                  options={[
+                    { value: '10', label: '10 per page' },
+                    { value: '20', label: '20 per page' },
+                    { value: '50', label: '50 per page' },
+                    { value: '100', label: '100 per page' },
+                  ]}
+                  value={pageSize.toString()}
+                  onChange={(e) => {
+                    setPageSize(parseInt(e.target.value, 10));
+                    setCurrentPage(1);
+                  }}
+                  placeholder="Page size"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-end gap-2">
                 <Button variant="outline" size="sm" onClick={clearFilters}>
                   Clear Filters
+                </Button>
+                <Button variant="primary" size="sm" onClick={handleSearch}>
+                  <Search className="mr-2 h-4 w-4" />
+                  Buscar
                 </Button>
               </div>
             </div>
@@ -283,6 +320,7 @@ export const DashboardPage: React.FC = () => {
                   <th className="text-left py-3 px-4 font-medium text-slate-600">Client</th>
                   <th className="text-left py-3 px-4 font-medium text-slate-600">Machine</th>
                   <th className="text-left py-3 px-4 font-medium text-slate-600">Serie</th>
+                  <th className="text-left py-3 px-4 font-medium text-slate-600">OTT</th>
                   <th className="text-left py-3 px-4 font-medium text-slate-600">Date</th>
                   <th className="text-left py-3 px-4 font-medium text-slate-600">User</th>
                   <th className="text-left py-3 px-4 font-medium text-slate-600">Status</th>
@@ -306,6 +344,7 @@ export const DashboardPage: React.FC = () => {
                         </div>
                       </td>
                       <td className="py-4 px-4">{report.serial_number || 'N/A'}</td>
+                      <td className="py-4 px-4">{report.ott || 'N/A'}</td>
                       <td className="py-4 px-4">
                         <p className="text-slate-900">{report.report_date ? format(new Date(report.report_date), 'MMM dd, yyyy') : 'No Date'}</p>
                       </td>
