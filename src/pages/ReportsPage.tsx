@@ -25,10 +25,15 @@ export const ReportsPage: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   
-  const { data: reportsData, isLoading, error } = useReports({ ...filters, page: currentPage, limit: pageSize });
+  const { data: reportsData, isLoading, error } = useReports({
+    ...filters,
+    page: currentPage,
+    limit: pageSize,
+  });
   const deleteReportMutation = useDeleteReport();
   const { state: { user } } = useAuth();
-  
+  const isInitialLoading = isLoading && !reportsData;
+
   const isAdmin = user?.role === 'admin';
 
   const machineTypeOptions = [
@@ -80,7 +85,7 @@ export const ReportsPage: React.FC = () => {
     setPageSize(20);
   };
 
-  if (isLoading) {
+  if (isInitialLoading) {
     return (
       <DashboardLayout>
         <div className="flex items-center justify-center min-h-96">
@@ -90,7 +95,7 @@ export const ReportsPage: React.FC = () => {
     );
   }
 
-  if (error) {
+  if (error && !reportsData) {
     return (
       <DashboardLayout>
         <div className="flex items-center justify-center min-h-96">

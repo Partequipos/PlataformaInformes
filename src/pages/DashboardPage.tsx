@@ -30,11 +30,17 @@ export const DashboardPage: React.FC = () => {
   const [ottInput, setOttInput] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const { data: reportsData, isLoading, error } = useReports({ ...filters, page: currentPage, limit: pageSize });
+  const {
+    data: reportsData,
+    isLoading,
+    isFetching,
+    error,
+  } = useReports({ ...filters, page: currentPage, limit: pageSize });
   const [users, setUsers] = useState<{ id: string; full_name: string }[]>([]);
   const [selectedUserId, setSelectedUserId] = useState<string>('');
   const [machineTypes, setMachineTypes] = useState<{ value: string; label: string }[]>([]);
   const [statusGeneral, setStatusGeneral] = useState('');
+  const isInitialLoading = isLoading && !reportsData;
 
   useEffect(() => {
     apiService.getAllUsers().then(res => {
@@ -104,7 +110,7 @@ export const DashboardPage: React.FC = () => {
     return stats;
   };
 
-  if (isLoading) {
+  if (isInitialLoading) {
     return (
       <DashboardLayout>
         <div className="flex items-center justify-center min-h-96">
@@ -114,7 +120,7 @@ export const DashboardPage: React.FC = () => {
     );
   }
 
-  if (error) {
+  if (error && !reportsData) {
     return (
       <DashboardLayout>
         <div className="flex items-center justify-center min-h-96">
@@ -130,6 +136,7 @@ export const DashboardPage: React.FC = () => {
 
   const reports = reportsData?.data || [];
   const priorityStats = getPriorityCount(reports);
+  const isRefreshing = isFetching && !isInitialLoading;
 
   return (
     <DashboardLayout>
@@ -301,10 +308,15 @@ export const DashboardPage: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap items-center justify-end gap-2">
-                <Button variant="outline" size="sm" onClick={clearFilters}>
+                <Button variant="outline" size="sm" onClick={clearFilters} disabled={isRefreshing}>
                   Clear Filters
                 </Button>
-                <Button variant="primary" size="sm" onClick={handleSearch}>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={handleSearch}
+                  isLoading={isRefreshing}
+                >
                   <Search className="mr-2 h-4 w-4" />
                   Buscar
                 </Button>
@@ -313,7 +325,15 @@ export const DashboardPage: React.FC = () => {
           )}
 
           {/* Reports Table */}
-          <div className="overflow-x-auto">
+          <div className={`relative overflow-x-auto ${isRefreshing ? 'opacity-70' : ''}`}>
+            {isRefreshing && (
+              <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center pt-2">
+                <span className="inline-flex items-center gap-2 rounded-full border border-brand-red/20 bg-white px-3 py-1 text-xs font-medium text-brand-red shadow-sm">
+                  <LoadingSpinner size="sm" />
+                  Actualizando resultados...
+                </span>
+              </div>
+            )}
             <table className="w-full">
               <thead>
                 <tr className="border-b border-slate-200">

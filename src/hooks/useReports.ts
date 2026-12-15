@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiService } from '../services/api';
 import { ReportFilters, Report, CreateReportRequest } from '../types';
 
@@ -6,6 +6,7 @@ export const useReports = (filters?: ReportFilters) => {
   return useQuery({
     queryKey: ['reports', filters],
     queryFn: () => apiService.getReports(filters),
+    placeholderData: keepPreviousData,
   });
 };
 
