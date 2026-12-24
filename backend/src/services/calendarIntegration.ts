@@ -116,12 +116,12 @@ async function markSyncState(
   try {
     await pool.query(
       `UPDATE equipment_acts
-       SET calendar_sync_status = $2,
+       SET calendar_sync_status = $2::varchar,
            calendar_service_id = COALESCE($3::uuid, calendar_service_id),
            calendar_sync_error = $4,
-           calendar_synced_at = CASE WHEN $2 = 'synced' THEN CURRENT_TIMESTAMP ELSE calendar_synced_at END,
+           calendar_synced_at = CASE WHEN $2::varchar = 'synced' THEN CURRENT_TIMESTAMP ELSE calendar_synced_at END,
            updated_at = CURRENT_TIMESTAMP
-       WHERE id = $1`,
+       WHERE id = $1::uuid`,
       [actId, status, extras?.serviceId ?? null, extras?.error ?? null]
     );
   } catch (error) {
