@@ -18,6 +18,7 @@ export type ActPdfInput = {
   location?: string;
   act_date?: string;
   client_name?: string;
+  ott?: string;
   equipment_type?: string;
   line_series?: string;
   model_type?: string;
@@ -369,6 +370,7 @@ async function buildActHtml(act: ActPdfInput): Promise<string> {
   <div class="header">
     <h1>${escapeHtml(actTitle(act.act_type))}</h1>
     <p><strong>Cliente:</strong> ${escapeHtml(act.client_name || '—')}</p>
+    ${act.act_type === 'entry' ? `<p><strong>OTT:</strong> ${escapeHtml(act.ott || '—')}</p>` : ''}
     <p><strong>Lugar:</strong> ${escapeHtml(act.location || '—')}</p>
     <p><strong>Fecha:</strong> ${escapeHtml(dateLabel)}</p>
   </div>

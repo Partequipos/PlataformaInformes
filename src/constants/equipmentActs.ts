@@ -299,6 +299,11 @@ export type EquipmentAct = {
   act_date: string;
   status: 'draft' | 'completed';
   client_name?: string;
+  ott?: string;
+  calendar_service_id?: string | null;
+  calendar_sync_status?: string | null;
+  calendar_sync_error?: string | null;
+  calendar_synced_at?: string | null;
   equipment_type?: string;
   brand?: string;
   line_series?: string;

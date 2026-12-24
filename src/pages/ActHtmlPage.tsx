@@ -140,6 +140,12 @@ export const ActHtmlPage: React.FC = () => {
       {pdfError && (
         <p className="mx-auto mt-3 max-w-4xl px-4 text-sm text-red-700">{pdfError}</p>
       )}
+      {act.act_type === 'entry' && act.calendar_sync_status && act.calendar_sync_status !== 'synced' && (
+        <p className="mx-auto mt-3 max-w-4xl rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          El acta se guardó, pero el registro en el calendario de servicios quedó pendiente
+          {act.calendar_sync_error ? `: ${act.calendar_sync_error}` : ''}. Vuelva a guardar el acta para reintentar.
+        </p>
+      )}
 
       <article className="mx-auto my-6 max-w-4xl rounded-xl bg-white p-6 shadow-panel md:p-10">
         <header className="mb-6 flex flex-wrap items-center gap-5 border-b-4 border-brand-red pb-4">
@@ -149,6 +155,11 @@ export const ActHtmlPage: React.FC = () => {
             <p className="mt-1 text-slate-600">
               <strong>Cliente:</strong> {act.client_name || '—'}
             </p>
+            {act.act_type === 'entry' && (
+              <p className="text-slate-600">
+                <strong>OTT:</strong> {act.ott || '—'}
+              </p>
+            )}
             <p className="text-slate-600">
               <strong>Lugar:</strong> {act.location}
             </p>

@@ -4,6 +4,7 @@ import { AuthRequest } from '../middleware/auth';
 import { uploadFileToSupabase, deleteFilesFromSupabase } from '../utils/supabaseStorage';
 import { sanitizeFileName } from '../middleware/fileValidation';
 import { generateActPdf, generateBlankDeliveryPdf } from '../services/actPdfService';
+import { normalizeOtt, syncEntryActToCalendar } from '../services/calendarIntegration';
 
 const INTERNAL_ROLES = new Set(['admin', 'user']);
 
@@ -13,6 +14,7 @@ type ActPayload = {
   act_date?: string;
   status?: 'draft' | 'completed';
   client_name?: string;
+  ott?: string;
   equipment_type?: string;
   brand?: string;
   line_series?: string;
@@ -206,6 +208,7 @@ const ACT_COLUMNS = [
   'act_date',
   'status',
   'client_name',
+  'ott',
   'equipment_type',
   'brand',
   'line_series',
@@ -244,6 +247,17 @@ export const createAct = async (req: AuthRequest, res: Response): Promise<void> 
       res.status(400).json({ success: false, error: 'location es requerido' });
       return;
     }
+    const ott = normalizeOtt(data.ott);
+    if (data.act_type === 'entry') {
+      if (!ott) {
+        res.status(400).json({ success: false, error: 'OTT es requerido para el acta de entrada' });
+        return;
+      }
+      if (!data.client_name?.trim()) {
+        res.status(400).json({ success: false, error: 'Cliente es requerido para el acta de entrada' });
+        return;
+      }
+    }
     const hourmeter = parseHourmeter(data.hourmeter);
     if (!hourmeter.ok) {
       res.status(400).json({ success: false, error: 'Horómetro debe ser numérico' });
@@ -253,15 +267,15 @@ export const createAct = async (req: AuthRequest, res: Response): Promise<void> 
     await client.query('BEGIN');
     const insert = await client.query(
       `INSERT INTO equipment_acts (
-        user_id, act_type, location, act_date, status, client_name,
+        user_id, act_type, location, act_date, status, client_name, ott,
         equipment_type, brand, line_series, model_type, pin_serial, engine_number,
         internal_code, manufacture_date, hourmeter, gps_serial, gps_install_date,
         motive, works, mechanical_state, lubrication, operation_test,
         deliverer_name, deliverer_cc, deliverer_signature,
         receiver_name, receiver_cc, receiver_signature, inspection, spare_parts_delivery
       ) VALUES (
-        $1,$2,$3,COALESCE($4::date, CURRENT_DATE),COALESCE($5,'draft'),$6,
-        $7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29::jsonb,$30::jsonb
+        $1,$2,$3,COALESCE($4::date, CURRENT_DATE),COALESCE($5,'draft'),$6,$7,
+        $8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30::jsonb,$31::jsonb
       ) RETURNING id`,
       [
         req.user?.id,
@@ -270,6 +284,7 @@ export const createAct = async (req: AuthRequest, res: Response): Promise<void> 
         data.act_date || null,
         data.status || 'draft',
         data.client_name?.trim() || null,
+        data.act_type === 'entry' ? ott : ott || null,
         data.equipment_type || null,
         data.brand || null,
         data.line_series || null,
@@ -301,7 +316,11 @@ export const createAct = async (req: AuthRequest, res: Response): Promise<void> 
     await client.query('COMMIT');
 
     await storeMediaFiles(actId, collectFiles(req));
-    const bundle = await loadActBundle(actId);
+    let bundle = await loadActBundle(actId);
+    if (bundle?.act_type === 'entry') {
+      await syncEntryActToCalendar(bundle, req.user?.full_name);
+      bundle = await loadActBundle(actId);
+    }
     res.status(201).json({ success: true, data: bundle });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => undefined);
@@ -378,7 +397,7 @@ export const getActs = async (req: AuthRequest, res: Response): Promise<void> =>
     params.push(limit, offset);
     const listResult = await pool.query(
       `SELECT id, act_type, location, act_date, status, equipment_type, brand, model_type,
-              pin_serial, internal_code, client_name, created_at, updated_at, user_id
+              pin_serial, internal_code, client_name, ott, created_at, updated_at, user_id
        FROM equipment_acts ${where}
        ORDER BY created_at DESC
        LIMIT $${params.length - 1} OFFSET $${params.length}`,
@@ -485,6 +504,17 @@ export const updateAct = async (req: AuthRequest, res: Response): Promise<void> 
         sets.push(`hourmeter = $${values.length}`);
         continue;
       }
+      if (col === 'ott') {
+        const nextOtt = normalizeOtt(data.ott);
+        const actTypeForOtt = data.act_type || existing.rows[0].act_type;
+        if (actTypeForOtt === 'entry' && !nextOtt) {
+          res.status(400).json({ success: false, error: 'OTT es requerido para el acta de entrada' });
+          return;
+        }
+        values.push(nextOtt || null);
+        sets.push(`ott = $${values.length}`);
+        continue;
+      }
       values.push(data[col]);
       sets.push(`${col} = $${values.length}`);
     }
@@ -511,7 +541,11 @@ export const updateAct = async (req: AuthRequest, res: Response): Promise<void> 
     }
 
     await storeMediaFiles(actId, collectFiles(req));
-    const bundle = await loadActBundle(actId);
+    let bundle = await loadActBundle(actId);
+    if (bundle?.act_type === 'entry' && bundle.calendar_sync_status !== 'synced') {
+      await syncEntryActToCalendar(bundle, req.user?.full_name);
+      bundle = await loadActBundle(actId);
+    }
     res.json({ success: true, data: bundle });
   } catch (error) {
     console.error('updateAct error:', error);

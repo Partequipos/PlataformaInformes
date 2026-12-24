@@ -11,6 +11,11 @@ CREATE TABLE IF NOT EXISTS equipment_acts (
     act_date DATE NOT NULL DEFAULT CURRENT_DATE,
     status VARCHAR(20) DEFAULT 'draft' CHECK (status IN ('draft', 'completed')),
     client_name VARCHAR(255),
+    ott VARCHAR(255),
+    calendar_service_id UUID,
+    calendar_sync_status VARCHAR(20),
+    calendar_sync_error TEXT,
+    calendar_synced_at TIMESTAMP,
 
     -- I. Identificación del equipo
     equipment_type VARCHAR(255),

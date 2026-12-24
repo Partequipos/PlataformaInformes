@@ -162,6 +162,7 @@ export const ActsPage: React.FC = () => {
                 <th className="px-4 py-3">Equipo</th>
                 <th className="px-4 py-3">PIN / Código</th>
                 <th className="px-4 py-3">Cliente</th>
+                <th className="px-4 py-3">OTT</th>
                 <th className="px-4 py-3">Fecha</th>
                 <th className="px-4 py-3">Creada</th>
                 <th className="px-4 py-3">Acciones</th>
@@ -184,6 +185,7 @@ export const ActsPage: React.FC = () => {
                     {act.pin_serial || act.internal_code || '—'}
                   </td>
                   <td className="px-4 py-3 text-slate-600">{act.client_name || '—'}</td>
+                  <td className="px-4 py-3 text-slate-600">{act.ott || '—'}</td>
                   <td className="px-4 py-3 text-slate-600">{formatDay(act.act_date)}</td>
                   <td className="px-4 py-3 text-slate-600">{formatDay(act.created_at)}</td>
                   <td className="px-4 py-3">

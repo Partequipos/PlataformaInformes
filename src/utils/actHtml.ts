@@ -226,6 +226,7 @@ export function buildActHtml(act: EquipmentAct): string {
       <div>
         <h1>${escapeHtml(title)}</h1>
         <p><strong>Cliente:</strong> ${escapeHtml(act.client_name || '—')}</p>
+        ${act.act_type === 'entry' ? `<p><strong>OTT:</strong> ${escapeHtml(act.ott || '—')}</p>` : ''}
         <p><strong>Lugar:</strong> ${escapeHtml(act.location || '—')}</p>
         <p><strong>Fecha:</strong> ${escapeHtml(act.act_date || '')}</p>
       </div>

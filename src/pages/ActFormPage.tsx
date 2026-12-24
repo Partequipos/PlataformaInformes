@@ -52,6 +52,7 @@ type FormState = {
   act_date: string;
   status: 'draft' | 'completed';
   client_name: string;
+  ott: string;
   equipment_type: string;
   brand: string;
   line_series: string;
@@ -84,6 +85,7 @@ const emptyForm = (type: ActType): FormState => ({
   act_date: new Date().toISOString().slice(0, 10),
   status: 'draft',
   client_name: '',
+  ott: '',
   equipment_type: '',
   brand: '',
   line_series: '',
@@ -116,6 +118,7 @@ const mapActToForm = (act: EquipmentAct): FormState => ({
   act_date: act.act_date ? String(act.act_date).slice(0, 10) : new Date().toISOString().slice(0, 10),
   status: act.status || 'draft',
   client_name: act.client_name || '',
+  ott: act.ott || '',
   equipment_type: act.equipment_type || '',
   brand: act.brand || '',
   line_series: act.line_series || '',
@@ -332,6 +335,16 @@ export const ActFormPage: React.FC = () => {
       setError('Seleccione el lugar');
       return;
     }
+    if (form.act_type === 'entry') {
+      if (!form.ott.trim()) {
+        setError('OTT es requerido para el acta de entrada');
+        return;
+      }
+      if (!form.client_name.trim()) {
+        setError('Cliente es requerido para el acta de entrada');
+        return;
+      }
+    }
     if (!form.equipment_type?.trim()) {
       setError('Tipo de máquina es requerido');
       return;
@@ -429,10 +442,20 @@ export const ActFormPage: React.FC = () => {
             />
             <Input
               label="Cliente"
+              required={form.act_type === 'entry'}
               value={form.client_name}
               onChange={(e) => setField('client_name', e.target.value)}
               placeholder="Nombre de la empresa"
             />
+            {form.act_type === 'entry' && (
+              <Input
+                label="OTT"
+                required
+                value={form.ott}
+                onChange={(e) => setField('ott', e.target.value)}
+                placeholder="Número de orden de trabajo"
+              />
+            )}
           </div>
         </section>
 
